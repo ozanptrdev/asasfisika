@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FisikaFokus — Hukum Newton, Katrol & Bidang Miring</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: #ffffff;
+            color: #09090b;
+        }
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            font-size: 0.9em;
+            line-height: 1.15;
+        }
+        .math-frac .num {
+            border-bottom: 1.5px solid currentColor;
+            padding: 0 4px 1px;
+        }
+        .math-frac .den {
+            padding: 1px 4px 0;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-white text-zinc-950 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== STICKY CLEAN NAVBAR ==================== -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-zinc-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="switchTab('newton')">
+                    <div class="w-9 h-9 rounded-xl bg-zinc-950 text-white flex items-center justify-center font-black text-base">
+                        Φ
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-zinc-950">
+                            FisikaFokus
+                        </h1>
+                        <p class="text-[11px] text-zinc-500 font-medium hidden sm:block">Hukum Newton • Katrol & Bidang Miring</p>
+                    </div>
+                </div>
+
+                <!-- Navbar Topic Selector (Desktop) -->
+                <nav id="desktop-nav" class="hidden md:flex items-center gap-2">
+                    <!-- Populated by JS -->
+                </nav>
+
+                <!-- Quick Section Jump Links -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="scrollToEl('theory-section')" class="px-3 py-1.5 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 hover:border-zinc-900 hover:text-zinc-950 transition">
+                        Materi
+                    </button>
+                    <button onclick="scrollToEl('simulation-section')" class="px-3 py-1.5 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 hover:border-zinc-900 hover:text-zinc-950 transition">
+                        Visualisasi
+                    </button>
+                    <button onclick="scrollToEl('problems-section')" class="px-3 py-1.5 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 transition">
+                        Bank Soal
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Navbar Topic Selector -->
+            <div class="md:hidden pb-3 -mx-4 px-4 overflow-x-auto no-scrollbar">
+                <nav id="mobile-nav" class="flex items-center gap-2 w-max">
+                    <!-- Populated by JS -->
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-16">
+
+        <!-- BAGIAN 01: MATERI TERSTRUKTUR -->
+        <section id="theory-section" class="scroll-mt-24 space-y-6">
+            <!-- Populated by JS -->
+        </section>
+
+        <hr class="border-zinc-200">
+
+        <!-- BAGIAN 02: LABORATORIUM VISUALISASI -->
+        <section id="simulation-section" class="scroll-mt-24 space-y-6">
+            <!-- Populated by JS -->
+        </section>
+
+        <hr class="border-zinc-200">
+
+        <!-- BAGIAN 03: BANK SOAL BERTINGKAT (MATCHING REFERENCE DESIGN) -->
+        <section id="problems-section" class="scroll-mt-24 space-y-6">
+            <!-- Populated by JS -->
+        </section>
+
+    </main>
+
+    <!-- ==================== CLEAN FOOTER ==================== -->
+    <footer class="mt-16 border-t border-zinc-200 bg-zinc-50/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+            <p class="font-semibold text-zinc-700">FisikaFokus — Modul Terstruktur Hukum Newton, Katrol & Bidang Miring</p>
+            <p>Gunakan navbar di atas untuk berpindah materi kapan saja.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        /* =========================================================================
+           1. UTILITIES
+           ========================================================================= */
+        const frac = (n, d) => `<span class="math-frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+        function scrollToEl(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        /* =========================================================================
+           2. CLEAN TECHNICAL MONOCHROME SVG DIAGRAMS (INSPIRED BY #03 IN REF)
+           ========================================================================= */
+        const SVG_DIAGRAMS = {
+            n3: `
+                <svg viewBox="0 0 300 150" class="w-full max-w-[290px] h-auto mx-auto">
+                    <defs>
+                        <marker id="arrBlk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5 L9 5 L0 8.5z" fill="#09090b"/></marker>
+                        <marker id="arrGry" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1.5 L9 5 L0 8.5z" fill="#71717a"/></marker>
+                    </defs>
+                    <!-- Rough Floor -->
+                    <line x1="20" y1="120" x2="280" y2="120" stroke="#09090b" stroke-width="2"/>
+                    <path d="M28 126 l6 -6 M46 126 l6 -6 M64 126 l6 -6 M82 126 l6 -6 M100 126 l6 -6 M118 126 l6 -6 M136 126 l6 -6 M154 126 l6 -6 M172 126 l6 -6 M190 126 l6 -6 M208 126 l6 -6 M226 126 l6 -6 M244 126 l6 -6 M262 126 l6 -6" stroke="#a1a1aa" stroke-width="1.2"/>
+                    <!-- Crate -->
+                    <rect x="95" y="70" width="66" height="50" rx="3" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="128" y="99" text-anchor="middle" font-size="11.5" font-weight="700" fill="#09090b">m = 5 kg</text>
+                    <!-- Pull Force F = 50 N at 37 deg -->
+                    <line x1="161" y1="84" x2="236" y2="34" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrBlk)"/>
+                    <text x="200" y="28" font-size="11" font-weight="800" fill="#09090b">F = 50 N</text>
+                    <!-- Dashed horizontal reference & angle -->
+                    <line x1="161" y1="84" x2="234" y2="84" stroke="#71717a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrGry)"/>
+                    <path d="M188 84 A27 27 0 0 0 183 69" fill="none" stroke="#09090b" stroke-width="1.3"/>
+                    <text x="193" y="76" font-size="10.5" font-weight="700" fill="#09090b">37°</text>
+                    <!-- Friction -->
+                    <line x1="95" y1="114" x2="48" y2="114" stroke="#09090b" stroke-width="1.8" marker-end="url(#arrBlk)"/>
+                    <text x="44" y="106" font-size="10.5" font-weight="700" fill="#09090b">fₖ (μₖ=0,25)</text>
+                </svg>
+            `,
+            n4: `
+                <svg viewBox="0 0 300 125" class="w-full max-w-[290px] h-auto mx-auto">
+                    <defs>
+                        <marker id="arrB4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5 L9 5 L0 8.5z" fill="#09090b"/></marker>
+                    </defs>
+                    <line x1="20" y1="98" x2="280" y2="98" stroke="#09090b" stroke-width="2"/>
+                    <text x="150" y="116" text-anchor="middle" font-size="10" font-weight="600" fill="#71717a">Bidang Datar Licin (f = 0)</text>
+                    <!-- Push F -->
+                    <line x1="24" y1="74" x2="80" y2="74" stroke="#09090b" stroke-width="2.4" marker-end="url(#arrB4)"/>
+                    <text x="24" y="62" font-size="11" font-weight="800" fill="#09090b">F = 32 N</text>
+                    <!-- Block X & Y -->
+                    <rect x="84" y="54" width="60" height="44" rx="3" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="114" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#09090b">X (3 kg)</text>
+                    <rect x="144" y="38" width="80" height="60" rx="3" fill="#f4f4f5" stroke="#09090b" stroke-width="2"/>
+                    <text x="184" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#09090b">Y (5 kg)</text>
+                    <!-- Contact arrow hint -->
+                    <line x1="144" y1="24" x2="170" y2="24" stroke="#09090b" stroke-width="1.6" marker-end="url(#arrB4)"/>
+                    <line x1="144" y1="24" x2="118" y2="24" stroke="#09090b" stroke-width="1.6" marker-end="url(#arrB4)"/>
+                    <text x="144" y="15" text-anchor="middle" font-size="9.5" font-weight="700" fill="#52525b">Bidang Kontak (N_XY)</text>
+                </svg>
+            `,
+            n5: `
+                <svg viewBox="0 0 300 130" class="w-full max-w-[290px] h-auto mx-auto">
+                    <defs>
+                        <marker id="arrB5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5 L9 5 L0 8.5z" fill="#09090b"/></marker>
+                    </defs>
+                    <line x1="14" y1="98" x2="286" y2="98" stroke="#09090b" stroke-width="2"/>
+                    <path d="M22 104 l6 -6 M40 104 l6 -6 M58 104 l6 -6 M76 104 l6 -6 M94 104 l6 -6 M112 104 l6 -6 M130 104 l6 -6 M148 104 l6 -6 M166 104 l6 -6 M184 104 l6 -6 M202 104 l6 -6 M220 104 l6 -6 M238 104 l6 -6 M256 104 l6 -6 M274 104 l6 -6" stroke="#a1a1aa" stroke-width="1.2"/>
+                    <text x="150" y="122" text-anchor="middle" font-size="10" font-weight="700" fill="#52525b">Lantai Kasar (μₖ = 0,2)</text>
+                    <!-- P -->
+                    <rect x="44" y="54" width="58" height="44" rx="3" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="73" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#09090b">P (4 kg)</text>
+                    <!-- Rope -->
+                    <line x1="102" y1="76" x2="168" y2="76" stroke="#09090b" stroke-width="2" stroke-dasharray="5 3"/>
+                    <text x="135" y="68" text-anchor="middle" font-size="11" font-weight="800" fill="#09090b">T</text>
+                    <!-- Q -->
+                    <rect x="168" y="44" width="66" height="54" rx="3" fill="#f4f4f5" stroke="#09090b" stroke-width="2"/>
+                    <text x="201" y="75" text-anchor="middle" font-size="11" font-weight="700" fill="#09090b">Q (6 kg)</text>
+                    <!-- Pull F -->
+                    <line x1="234" y1="71" x2="284" y2="71" stroke="#09090b" stroke-width="2.4" marker-end="url(#arrB5)"/>
+                    <text x="242" y="60" font-size="10.5" font-weight="800" fill="#09090b">F = 50 N</text>
+                </svg>
+            `,
+            k2: `
+                <svg viewBox="0 0 260 165" class="w-full max-w-[240px] h-auto mx-auto">
+                    <defs>
+                        <marker id="arrK2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5 L9 5 L0 8.5z" fill="#09090b"/></marker>
+                    </defs>
+                    <line x1="80" y1="12" x2="180" y2="12" stroke="#09090b" stroke-width="3"/>
+                    <line x1="130" y1="12" x2="130" y2="42" stroke="#09090b" stroke-width="2.5"/>
+                    <circle cx="130" cy="42" r="20" fill="#ffffff" stroke="#09090b" stroke-width="2.2"/>
+                    <circle cx="130" cy="42" r="3.5" fill="#09090b"/>
+                    <!-- Rope -->
+                    <line x1="110" y1="42" x2="110" y2="96" stroke="#09090b" stroke-width="1.8"/>
+                    <line x1="150" y1="42" x2="150" y2="108" stroke="#09090b" stroke-width="1.8"/>
+                    <!-- Blocks -->
+                    <rect x="88" y="96" width="44" height="34" rx="3" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="110" y="117" text-anchor="middle" font-size="10.5" font-weight="700" fill="#09090b">4 kg</text>
+                    <rect x="128" y="108" width="44" height="38" rx="3" fill="#f4f4f5" stroke="#09090b" stroke-width="2"/>
+                    <text x="150" y="131" text-anchor="middle" font-size="10.5" font-weight="700" fill="#09090b">6 kg</text>
+                    <!-- Labels -->
+                    <text x="72" y="76" font-size="10.5" font-weight="700" fill="#09090b">T ↑</text>
+                    <text x="160" y="84" font-size="10.5" font-weight="700" fill="#09090b">↑ T</text>
+                    <line x1="65" y1="126" x2="65" y2="98" stroke="#71717a" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#arrK2)"/>
+                    <line x1="194" y1="104" x2="194" y2="136" stroke="#71717a" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#arrK2)"/>
+                    <text x="34" y="115" font-size="9.5" font-weight="700" fill="#52525b">Naik</text>
+                    <text x="200" y="124" font-size="9.5" font-weight="700" fill="#52525b">Turun</text>
+                </svg>
+            `,
+            k3: `
+                <svg viewBox="0 0 280 155" class="w-full max-w-[270px] h-auto mx-auto">
+                    <defs>
+                        <marker id="arrK3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5 L9 5 L0 8.5z" fill="#09090b"/></marker>
+                    </defs>
+                    <polygon points="48,140 232,140 232,18" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <path d="M84 140 A36 36 0 0 0 76 118" fill="none" stroke="#09090b" stroke-width="1.3"/>
+                    <text x="90" y="132" font-size="11" font-weight="800" fill="#09090b">53°</text>
+                    <text x="176" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#52525b">Kasar (μₖ=0,25)</text>
+                    <g transform="translate(150,72) rotate(-33.5)">
+                        <rect x="-26" y="-26" width="52" height="26" rx="3" fill="#f4f4f5" stroke="#09090b" stroke-width="2"/>
+                        <text x="0" y="-9" text-anchor="middle" font-size="10" font-weight="700" fill="#09090b">10 kg</text>
+                        <line x1="-26" y1="-13" x2="-62" y2="-13" stroke="#09090b" stroke-width="1.8" marker-end="url(#arrK3)"/>
+                        <text x="-76" y="-19" font-size="9.5" font-weight="700" fill="#09090b">w·sin53°</text>
+                        <line x1="26" y1="-4" x2="56" y2="-4" stroke="#71717a" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#arrK3)"/>
+                        <text x="42" y="-11" font-size="9.5" font-weight="700" fill="#52525b">fₖ</text>
+                    </g>
+                </svg>
+            `,
+            k4: `
+                <svg viewBox="0 0 280 155" class="w-full max-w-[270px] h-auto mx-auto">
+                    <rect x="20" y="66" width="166" height="78" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="103" y="112" text-anchor="middle" font-size="10.5" font-weight="700" fill="#52525b">Meja Kasar (μₖ = 0,3)</text>
+                    <circle cx="198" cy="56" r="13" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <circle cx="198" cy="56" r="2.5" fill="#09090b"/>
+                    <!-- Block m1 -->
+                    <rect x="66" y="30" width="54" height="36" rx="3" fill="#f4f4f5" stroke="#09090b" stroke-width="2"/>
+                    <text x="93" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="#09090b">m₁=6kg</text>
+                    <!-- Rope -->
+                    <line x1="120" y1="45" x2="195" y2="43" stroke="#09090b" stroke-width="1.8"/>
+                    <line x1="211" y1="56" x2="211" y2="96" stroke="#09090b" stroke-width="1.8"/>
+                    <!-- Block m2 -->
+                    <rect x="190" y="96" width="42" height="36" rx="3" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="211" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#09090b">4 kg</text>
+                    <text x="154" y="36" font-size="10" font-weight="800" fill="#09090b">T</text>
+                    <text x="218" y="82" font-size="10" font-weight="800" fill="#09090b">T</text>
+                </svg>
+            `,
+            k5: `
+                <svg viewBox="0 0 290 160" class="w-full max-w-[280px] h-auto mx-auto">
+                    <polygon points="28,144 208,144 208,38" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="68" y="136" font-size="10.5" font-weight="800" fill="#09090b">37°</text>
+                    <text x="150" y="136" text-anchor="middle" font-size="9.5" font-weight="700" fill="#52525b">Kasar (μₖ=0,25)</text>
+                    <circle cx="218" cy="32" r="13" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <circle cx="218" cy="32" r="2.5" fill="#09090b"/>
+                    <line x1="128" y1="74" x2="210" y2="21" stroke="#09090b" stroke-width="1.8"/>
+                    <line x1="231" y1="32" x2="231" y2="92" stroke="#09090b" stroke-width="1.8"/>
+                    <g transform="translate(114,82) rotate(-30.5)">
+                        <rect x="-24" y="-24" width="48" height="24" rx="3" fill="#f4f4f5" stroke="#09090b" stroke-width="2"/>
+                        <text x="0" y="-8" text-anchor="middle" font-size="9.5" font-weight="700" fill="#09090b">m₁=5kg</text>
+                    </g>
+                    <rect x="208" y="92" width="46" height="40" rx="3" fill="#ffffff" stroke="#09090b" stroke-width="2"/>
+                    <text x="231" y="116" text-anchor="middle" font-size="10" font-weight="700" fill="#09090b">15 kg</text>
+                    <text x="238" y="72" font-size="10" font-weight="800" fill="#09090b">T</text>
+                </svg>
+            `
+        };
+
+        /* =========================================================================
+           3. STRUCTURED TOPICS + 12 ORIGINAL TIERED PROBLEMS (6 PER TOPIC)
+           ========================================================================= */
+        const TOPICS = [
+            {
+                id: 'newton',
+                navLabel: '1. Hukum Newton',
+                badge: 'MATERI 01 — DINAMIKA PARTIKEL',
+                title: 'Hukum Newton: Konsep Gaya, Bidang Datar & Lift',
+                desc: 'Pelajari struktur lengkap Hukum I–III Newton, anatomi gaya (w, N, T, f), cara menguraikan gaya miring, serta penerapannya pada lift dan gaya kontak dua benda.',
+                theory: {
+                    pillars: [
+                        {
+                            code: 'Hukum I Newton',
+                            sub: 'Inersia / Kelembaman',
+                            eq: 'ΣF = 0',
+                            text: 'Jika resultan gaya nol, benda diam tetap diam dan benda bergerak tetap melaju lurus beraturan (GLB, v konstan, a = 0).'
+                        },
+                        {
+                            code: 'Hukum II Newton',
+                            sub: 'Dinamika Percepatan',
+                            eq: 'ΣF = m · a',
+                            text: 'Percepatan sebanding dengan resultan gaya dan berbanding terbalik dengan massa. Gaya searah gerak bertanda (+), berlawanan bertanda (−).'
+                        },
+                        {
+                            code: 'Hukum III Newton',
+                            sub: 'Pasangan Aksi–Reaksi',
+                            eq: 'F_aksi = −F_reaksi',
+                            text: 'Dua gaya sama besar namun berlawanan arah yang bekerja pada DUA BENDA BERBEDA (contoh nyata: gaya kontak antar dua balok).'
+                        }
+                    ],
+                    anatomy: [
+                        { title: 'Gaya Berat (w)', formula: 'w = m · g', desc: 'Selalu mengarah vertikal ke bawah menuju pusat bumi, baik di lantai datar maupun miring.' },
+                        { title: 'Gaya Normal (N)', formula: '⊥ Permukaan', desc: 'Reaksi tegak lurus dari permukaan. TIDAK selalu sama dengan w—nilainya berubah saat ada gaya miring atau percepatan lift.' },
+                        { title: 'Gaya Gesek (fₛ / fₖ)', formula: 'f = μ · N', desc: 'Sejajar bidang dan selalu berlawanan arah gerak. Statis (fₛ) menahan benda diam; Kinetis (fₖ) menghambat benda meluncur.' },
+                        { title: 'Tegangan Tali (T) & Kontak', formula: 'Gaya Internal', desc: 'Tegangan tali selalu menarik menjauhi benda yang ditinjau; gaya kontak selalu mendorong tegak lurus bidang sentuh.' }
+                    ],
+                    stepsGuide: [
+                        '<b>Gambar Diagram Benda Bebas (FBD):</b> Tuliskan seluruh gaya yang bekerja pada benda (w, N, F, f, T) beserta arah panahnya.',
+                        '<b>Uraikan Gaya Miring:</b> Pecah gaya bersudut θ terhadap lantai menjadi Fₓ = F cos θ (mendatar) dan Fᵧ = F sin θ (vertikal).',
+                        '<b>Selesaikan Sumbu Y Dulu (ΣFᵧ = 0):</b> Cari Gaya Normal N terlebih dahulu. Tarikan ke atas mengurangi N (N = w − Fᵧ), dorongan ke bawah menambah N (N = w + Fᵧ).',
+                        '<b>Selesaikan Sumbu X (ΣFₓ = m·a):</b> Hitung gaya gesek fₖ = μₖ·N (jika kasar), lalu cari percepatan a atau tegangan tali T.'
+                    ],
+                    formulas: [
+                        { name: 'Tarik Miring ke Atas', eq: `Fₓ = F cos θ | N = w − F sin θ` },
+                        { name: 'Dorong Miring ke Bawah', eq: `Fₓ = F cos θ | N = w + F sin θ` },
+                        { name: 'Gaya Normal di Lift', eq: `Naik: N = m(g+a) | Turun: N = m(g−a)` },
+                        { name: 'Kontak 2 Balok Licin', eq: `a = ${frac('F', 'm₁+m₂')} | N_kontak = m_depan·a` }
+                    ],
+                    pitfall: 'Kesalahan paling umum adalah langsung menganggap N = m·g pada semua kasus. Jika ada gaya miring (tarik/dorong) atau percepatan lift, nilai N berubah sehingga nilai gaya gesek fₖ = μₖ·N juga ikut berubah.'
+                },
+                questions: [
+                    {
+                        id: 'n1',
+                        num: '#01',
+                        sub: 'Hukum II Newton • Lantai Licin',
+                        level: 'mudah',
+                        levelLabel: 'MUDAH',
+                        question: 'Sebuah balok bermassa 4 kg berada di atas lantai datar licin. Pada balok bekerja dua gaya mendatar, yaitu F₁ = 28 N ke kanan dan F₂ = 8 N ke kiri. Berapakah percepatan yang dialami balok tersebut?',
+                        options: ['2 m/s²', '5 m/s²', '7 m/s²', '9 m/s²'],
+                        correct: 1,
+                        hint: 'Tentukan resultan gaya mendatar ΣF = F₁ − F₂ (karena berlawanan arah), lalu bagi dengan massa balok menggunakan a = ΣF / m.',
+                        diketahui: ['Massa balok: m = 4 kg', 'Gaya ke kanan: F₁ = 28 N, Gaya ke kiri: F₂ = 8 N', 'Lantai licin (gaya gesek f = 0)'],
+                        ditanya: 'Percepatan balok (a)',
+                        steps: [
+                            '<b>Tahap 1 — Hitung resultan gaya (ΣF):</b><br>Karena F₁ dan F₂ berlawanan arah: <code>ΣF = F₁ − F₂ = 28 − 8 = 20 N</code> (ke kanan).',
+                            `<b>Tahap 2 — Terapkan Hukum II Newton:</b><br><code>a = ${frac('ΣF', 'm')} = ${frac('20', '4')} = <b>5 m/s²</b></code>.`
+                        ],
+                        answer: 'B. 5 m/s²'
+                    },
+                    {
+                        id: 'n2',
+                        num: '#02',
+                        sub: 'Berat Semu • Lift Bergerak Naik',
+                        level: 'mudah',
+                        levelLabel: 'MUDAH',
+                        question: 'Sinta bermassa 50 kg berdiri di atas timbangan di dalam lift yang sedang bergerak naik dengan percepatan 2 m/s² (g = 10 m/s²). Berapakah gaya normal (berat semu) yang ditunjukkan timbangan?',
+                        options: ['400 N', '500 N', '600 N', '700 N'],
+                        correct: 2,
+                        hint: 'Saat lift dipercepat NAIK, gaya normal N searah gerak (+) dan gaya berat w berlawanan (−), sehingga N − w = m·a atau N = m(g + a).',
+                        diketahui: ['Massa Sinta: m = 50 kg → w = 500 N', 'Percepatan lift: a = 2 m/s² ke atas', 'Percepatan gravitasi: g = 10 m/s²'],
+                        ditanya: 'Gaya normal lantai lift (N)',
+                        steps: [
+                            '<b>Tahap 1 — Tulis persamaan Hukum II Newton arah gerak (ke atas):</b><br><code>ΣF = m · a</code> → <code>N − w = m · a</code>',
+                            '<b>Tahap 2 — Substitusi nilai:</b><br><code>N = w + m · a = m(g + a) = 50 · (10 + 2) = <b>600 N</b></code> (badan terasa lebih berat).'
+                        ],
+                        answer: 'C. 600 N'
+                    },
+                    {
+                        id: 'n3',
+                        num: '#03',
+                        sub: 'Gaya Miring • Lantai Kasar',
+                        level: 'sedang',
+                        levelLabel: 'SEDANG',
+                        svg: SVG_DIAGRAMS.n3,
+                        question: 'Sebuah peti bermassa 5 kg berada di lantai datar kasar (μₖ = 0,25) ditarik gaya F = 50 N membentuk sudut 37° ke atas terhadap lantai (sin 37° = 0,6; cos 37° = 0,8; g = 10 m/s²). Berapakah percepatan gerak peti?',
+                        options: ['5,5 m/s²', '6,0 m/s²', '7,0 m/s²', '8,0 m/s²'],
+                        correct: 2,
+                        hint: 'Uraikan F menjadi Fx = F cos 37° dan Fy = F sin 37°. Ingat tarikan miring ke atas MENGURANGI gaya normal: N = w − Fy, baru hitung fk = μk·N!',
+                        diketahui: ['m = 5 kg → w = 50 N', 'F = 50 N, θ = 37° (sin 37° = 0,6; cos 37° = 0,8)', 'μₖ = 0,25'],
+                        ditanya: 'Percepatan peti (a)',
+                        steps: [
+                            '<b>Tahap 1 — Uraikan gaya tarik F:</b><br><code>Fₓ = 50 · 0,8 = 40 N</code> (mendatar)<br><code>Fᵧ = 50 · 0,6 = 30 N</code> (vertikal ke atas)',
+                            '<b>Tahap 2 — Cari Gaya Normal (ΣFᵧ = 0):</b><br><code>N + Fᵧ = w</code> → <code>N = 50 − 30 = <b>20 N</b></code>',
+                            '<b>Tahap 3 — Hitung Gaya Gesek Kinetis:</b><br><code>fₖ = μₖ · N = 0,25 · 20 = <b>5 N</b></code>',
+                            `<b>Tahap 4 — Cari Percepatan (ΣFₓ = m·a):</b><br><code>a = ${frac('Fₓ − fₖ', 'm')} = ${frac('40 − 5', '5')} = ${frac('35', '5')} = <b>7,0 m/s²</b></code>`
+                        ],
+                        answer: 'C. 7,0 m/s²'
+                    },
+                    {
+                        id: 'n4',
+                        num: '#04',
+                        sub: 'Hukum III Newton • Gaya Kontak',
+                        level: 'sedang',
+                        levelLabel: 'SEDANG',
+                        svg: SVG_DIAGRAMS.n4,
+                        question: 'Dua balok X (3 kg) dan Y (5 kg) diletakkan saling bersentuhan di atas lantai datar licin. Gaya mendatar F = 32 N mendorong balok X dari kiri ke kanan. Berapakah besar gaya kontak antara balok X dan Y?',
+                        options: ['12 N', '16 N', '20 N', '24 N'],
+                        correct: 2,
+                        hint: 'Langkah 1: Cari percepatan sistem gabungan a = F / (mX + mY). Langkah 2: Tinjau balok Y saja karena gaya horizontal pada Y hanyalah gaya kontak N_XY = mY · a.',
+                        diketahui: ['mₓ = 3 kg, mᵧ = 5 kg', 'Gaya dorong pada X: F = 32 N (lantai licin)'],
+                        ditanya: 'Gaya kontak antara balok X dan Y (Nₓᵧ)',
+                        steps: [
+                            `<b>Tahap 1 — Cari percepatan sistem total (X + Y):</b><br><code>a = ${frac('F', 'mₓ + mᵧ')} = ${frac('32', '3 + 5')} = ${frac('32', '8')} = <b>4 m/s²</b></code>`,
+                            '<b>Tahap 2 — Tinjau balok Y saja (paling sederhana):</b><br>Satu-satunya gaya horizontal yang mendorong Y adalah gaya kontak dari X.<br><code>Nₓᵧ = mᵧ · a = 5 · 4 = <b>20 N</b></code>',
+                            '<i>Cek lewat balok X:</i> <code>F − Nᵧₓ = mₓ·a → 32 − Nᵧₓ = 12 → Nᵧₓ = 20 N</code> (Cocok!).'
+                        ],
+                        answer: 'C. 20 N'
+                    },
+                    {
+                        id: 'n5',
+                        num: '#05',
+                        sub: 'Dua Balok Tali • Lantai Kasar',
+                        level: 'hots',
+                        levelLabel: 'HOTS',
+                        svg: SVG_DIAGRAMS.n5,
+                        question: 'Balok P (4 kg) dan balok Q (6 kg) dihubungkan tali ringan di atas lantai datar kasar (μₖ = 0,2). Balok Q ditarik mendatar ke kanan dengan gaya F = 50 N (g = 10 m/s²). Berapakah besar tegangan tali T?',
+                        options: ['12 N', '16 N', '20 N', '28 N'],
+                        correct: 2,
+                        hint: 'Hitung dulu gaya gesek masing-masing balok (fP dan fQ). Lalu cari a sistem = (F − fP − fQ) / (mP + mQ). Terakhir tinjau balok P: T − fP = mP · a.',
+                        diketahui: ['mₚ = 4 kg (wₚ = 40 N), m_Q = 6 kg (w_Q = 60 N)', 'F = 50 N ke kanan pada Q, μₖ = 0,2'],
+                        ditanya: 'Besar tegangan tali (T)',
+                        steps: [
+                            '<b>Tahap 1 — Hitung gaya gesek masing-masing balok:</b><br>• <code>fₚ = 0,2 · 40 = 8 N</code><br>• <code>f_Q = 0,2 · 60 = 12 N</code>',
+                            `<b>Tahap 2 — Cari percepatan sistem gabungan:</b><br><code>a = ${frac('F − (fₚ + f_Q)', 'mₚ + m_Q')} = ${frac('50 − 20', '4 + 6')} = ${frac('30', '10')} = <b>3 m/s²</b></code>`,
+                            '<b>Tahap 3 — Tinjau balok P untuk mencari T:</b><br><code>T − fₚ = mₚ · a</code> → <code>T − 8 = 4 · 3</code> → <code>T = 12 + 8 = <b>20 N</b></code>'
+                        ],
+                        answer: 'C. 20 N'
+                    },
+                    {
+                        id: 'n6',
+                        num: '#06',
+                        sub: 'Dorongan Miring • Lantai Kasar',
+                        level: 'hots',
+                        levelLabel: 'HOTS',
+                        question: 'Sebuah kotak bermassa 4 kg didorong miring ke bawah dengan gaya F = 25 N membentuk sudut 53° terhadap bidang datar kasar (μₖ = 0,2; sin 53° = 0,8; cos 53° = 0,6; g = 10 m/s²). Berapakah percepatan kotak tersebut?',
+                        options: ['0,75 m/s²', '1,25 m/s²', '1,75 m/s²', '2,50 m/s²'],
+                        correct: 0,
+                        hint: 'Hati-hati! Gaya DORONG miring ke bawah membuat komponen Fy menekan lantai, sehingga gaya normal BERTAMBAH: N = w + Fy. Baru hitung fk = μk·N.',
+                        diketahui: ['m = 4 kg → w = 40 N', 'F = 25 N miring ke bawah, θ = 53° (sin 53° = 0,8; cos 53° = 0,6)', 'μₖ = 0,2'],
+                        ditanya: 'Percepatan gerak kotak (a)',
+                        steps: [
+                            '<b>Tahap 1 — Uraikan gaya dorong F:</b><br><code>Fₓ = 25 · cos 53° = 25 · 0,6 = 15 N</code> (ke kanan)<br><code>Fᵧ = 25 · sin 53° = 25 · 0,8 = 20 N</code> (menekan ke bawah)',
+                            '<b>Tahap 2 — Hitung Gaya Normal (N bertambah!):</b><br><code>N = w + Fᵧ = 40 + 20 = <b>60 N</b></code>',
+                            '<b>Tahap 3 — Hitung Gaya Gesek & Percepatan:</b><br><code>fₖ = μₖ · N = 0,2 · 60 = 12 N</code><br>' + `<code>a = ${frac('Fₓ − fₖ', 'm')} = ${frac('15 − 12', '4')} = ${frac('3', '4')} = <b>0,75 m/s²</b></code>`
+                        ],
+                        answer: 'A. 0,75 m/s²'
+                    }
+                ]
+            },
+            {
+                id: 'katrol',
+                navLabel: '2. Katrol & Bidang Miring',
+                badge: 'MATERI 02 — SISTEM TERHUBUNG & BIDANG MIRING',
+                title: 'Sistem Katrol & Bidang Miring (Licin dan Kasar)',
+                desc: 'Kuasai penguraian koordinat miring (w sin θ vs w cos θ), arah gaya gesek saat benda naik/turun, serta strategi 2 tahap untuk seluruh konfigurasi katrol.',
+                theory: {
+                    pillars: [
+                        {
+                            code: 'Koordinat Miring',
+                            sub: 'Putar Sumbu X & Y',
+                            eq: 'wₓ = w sin θ | N = w cos θ',
+                            text: 'Sumbu X diletakkan sejajar bidang (arah gerak) dan sumbu Y tegak lurus bidang. Trik hafal cepat: SLIDE = SIN (penarik meluncur selalu w sin θ).'
+                        },
+                        {
+                            code: 'Katrol & Tali Ideal',
+                            sub: 'Licin & Massa Diabaikan',
+                            eq: 'T₁ = T₂ = T  &  a₁ = a₂ = a',
+                            text: 'Selama katrol licin dan massa tali diabaikan, besar tegangan tali di kedua sisi katrol selalu SAMA dan kedua balok punya percepatan yang SAMA.'
+                        },
+                        {
+                            code: 'Arah Gesek Kritis',
+                            sub: 'Cek Arah Gerak Dulu',
+                            eq: 'fₖ selalu melawan arah v',
+                            text: 'Jika balok meluncur TURUN → fₖ ke ATAS bidang. Namun jika balok ditarik katrol NAIK → fₖ mengarah ke BAWAH bidang (searah dengan w sin θ)!'
+                        }
+                    ],
+                    anatomy: [
+                        { title: 'Bidang Miring Licin vs Kasar', formula: 'N = m·g cos θ', desc: 'Licin: a = g sin θ (tidak bergantung massa!). Kasar: dihambat fₖ = μₖ·N sehingga a = g(sin θ − μₖ cos θ).' },
+                        { title: 'Mesin Atwood (Gantung)', formula: 'a = (w₂ − w₁) / Σm', desc: 'Beban lebih berat menarik sistem turun. Tegangan tali T selalu bernilai di antara w_kecil dan w_besar.' },
+                        { title: 'Katrol Meja Datar', formula: 'a = (w₂ − fₖ₁) / Σm', desc: 'Gaya penarik sistem hanyalah berat beban gantung (w₂). Balok di meja menyumbang massa total & gesekan (jika kasar).' },
+                        { title: 'Katrol Bidang Miring', formula: 'Cek w₂ vs w₁ sin θ', desc: 'Bandingkan w₂ dengan w₁ sin θ dulu untuk tahu arah gerak sistem, baru tentukan arah gaya gesek fₖ pada m₁.' }
+                    ],
+                    stepsGuide: [
+                        '<b>Tentukan Arah Gerak Sistem:</b> Bandingkan gaya penarik di sisi kiri dan kanan (misal w₂ vs w₁ sin θ). Sisi yang lebih besar menentukan arah positif (+).',
+                        '<b>Tahap 1 — Cari Percepatan (a) Total:</b> Gabungkan kedua benda menjadi satu sistem sehingga tegangan tali T saling mencoret: <code>a = ΣF_penggerak / (m₁ + m₂)</code>.',
+                        '<b>Tahap 2 — Cari Tegangan Tali (T):</b> Potong dan tinjau SATU balok yang paling sederhana (biasanya balok yang menggantung vertikal) menggunakan <code>ΣF = m · a</code>.',
+                        '<b>Verifikasi Silang:</b> Hitung T dari balok pasangannya. Jika nilainya sama persis, perhitunganmu dijamin 100% akurat.'
+                    ],
+                    formulas: [
+                        { name: 'Bidang Miring Bebas', eq: `Licin: a = g sin θ | Kasar: g(sin θ − μₖ cos θ)` },
+                        { name: 'Mesin Atwood (m₂ > m₁)', eq: `a = ${frac('(m₂−m₁)g', 'm₁+m₂')} | T = m₁(g+a)` },
+                        { name: 'Katrol Meja Datar', eq: `a = ${frac('w₂ − fₖ₁', 'm₁+m₂')} | T = m₂(g−a)` },
+                        { name: 'Katrol Bidang Miring', eq: `a = ${frac('w₂ − w₁sinθ − fₖ₁', 'm₁+m₂')} (m₁ naik)` }
+                    ],
+                    pitfall: 'Jangan pernah menghafal bahwa gaya gesek di bidang miring selalu mengarah ke atas! Ketika balok di bidang miring ditarik NAIK oleh beban gantung m₂ atau gaya F, gaya gesek fₖ justru mengarah ke BAWAH bidang membantu w sin θ menahan gerak naik.'
+                },
+                questions: [
+                    {
+                        id: 'k1',
+                        num: '#01',
+                        sub: 'Bidang Miring • Permukaan Licin',
+                        level: 'mudah',
+                        levelLabel: 'MUDAH',
+                        question: 'Sebuah balok bermassa 8 kg dilepas dari puncak bidang miring licin dengan sudut kemiringan 30° terhadap lantai (g = 10 m/s²). Berapakah percepatan meluncur balok tersebut?',
+                        options: ['4 m/s²', '5 m/s²', '6 m/s²', '8 m/s²'],
+                        correct: 1,
+                        hint: 'Pada bidang miring licin (f = 0), hanya komponen w sin θ yang menarik benda turun, sehingga a = (m·g sin θ)/m = g sin θ.',
+                        diketahui: ['Massa balok: m = 8 kg', 'Sudut kemiringan: θ = 30° (sin 30° = 0,5)', 'Permukaan licin (μ = 0), g = 10 m/s²'],
+                        ditanya: 'Percepatan meluncur balok (a)',
+                        steps: [
+                            '<b>Tahap 1 — Tulis Hukum II Newton sejajar bidang miring:</b><br><code>ΣFₓ = m · a</code> → <code>m · g · sin 30° = m · a</code>',
+                            '<b>Tahap 2 — Coret massa m dan hitung a:</b><br><code>a = g · sin 30° = 10 · 0,5 = <b>5 m/s²</b></code><br><i>(Catatan: pada bidang miring licin, percepatan tidak dipengaruhi besar massa!).</i>'
+                        ],
+                        answer: 'B. 5 m/s²'
+                    },
+                    {
+                        id: 'k2',
+                        num: '#02',
+                        sub: 'Mesin Atwood • Katrol Gantung',
+                        level: 'mudah',
+                        levelLabel: 'MUDAH',
+                        svg: SVG_DIAGRAMS.k2,
+                        question: 'Dua beban bermassa m₁ = 4 kg dan m₂ = 6 kg dihubungkan tali ringan melalui katrol tetap yang licin (g = 10 m/s²). Berapakah besar tegangan tali T yang bekerja pada sistem?',
+                        options: ['40 N', '44 N', '48 N', '52 N'],
+                        correct: 2,
+                        hint: 'Cari dulu percepatan sistem a = (w₂ − w₁)/(m₁ + m₂). Setelah dapat a, tinjau balok m₁ yang bergerak naik: T − w₁ = m₁·a.',
+                        diketahui: ['m₁ = 4 kg (w₁ = 40 N)', 'm₂ = 6 kg (w₂ = 60 N)', 'Katrol licin, g = 10 m/s²'],
+                        ditanya: 'Tegangan tali (T)',
+                        steps: [
+                            `<b>Tahap 1 — Cari percepatan sistem (m₂ turun, m₁ naik):</b><br><code>a = ${frac('w₂ − w₁', 'm₁ + m₂')} = ${frac('60 − 40', '4 + 6')} = ${frac('20', '10')} = <b>2 m/s²</b></code>`,
+                            '<b>Tahap 2 — Tinjau balok m₁ (bergerak naik) untuk mencari T:</b><br><code>T − w₁ = m₁ · a</code> → <code>T − 40 = 4 · 2</code> → <code>T = <b>48 N</b></code>',
+                            '<i>Cek lewat m₂ (turun):</i> <code>60 − T = 6(2) → T = 48 N</code> (Identik!).'
+                        ],
+                        answer: 'C. 48 N'
+                    },
+                    {
+                        id: 'k3',
+                        num: '#03',
+                        sub: 'Bidang Miring • Permukaan Kasar',
+                        level: 'sedang',
+                        levelLabel: 'SEDANG',
+                        svg: SVG_DIAGRAMS.k3,
+                        question: 'Sebuah kotak bermassa 10 kg meluncur turun pada bidang miring kasar bersudut 53° dengan koefisien gesek kinetis μₖ = 0,25 (sin 53° = 0,8; cos 53° = 0,6; g = 10 m/s²). Berapakah percepatan kotak?',
+                        options: ['5,0 m/s²', '6,0 m/s²', '6,5 m/s²', '8,0 m/s²'],
+                        correct: 2,
+                        hint: 'Hitung wx = w sin 53°, lalu N = w cos 53° untuk memperoleh fk = μk·N. Terakhir gunakan a = (wx − fk) / m.',
+                        diketahui: ['m = 10 kg → w = 100 N', 'θ = 53° (sin 53° = 0,8; cos 53° = 0,6)', 'μₖ = 0,25'],
+                        ditanya: 'Percepatan kotak (a)',
+                        steps: [
+                            '<b>Tahap 1 — Uraikan gaya berat:</b><br><code>wₓ = 100 · 0,8 = 80 N</code> (sejajar bidang)<br><code>N = wᵧ = 100 · 0,6 = 60 N</code> (tegak lurus bidang)',
+                            '<b>Tahap 2 — Hitung gaya gesek kinetis:</b><br><code>fₖ = μₖ · N = 0,25 · 60 = 15 N</code> (mengarah ke atas bidang)',
+                            `<b>Tahap 3 — Hitung percepatan:</b><br><code>a = ${frac('wₓ − fₖ', 'm')} = ${frac('80 − 15', '10')} = ${frac('65', '10')} = <b>6,5 m/s²</b></code>`
+                        ],
+                        answer: 'C. 6,5 m/s²'
+                    },
+                    {
+                        id: 'k4',
+                        num: '#04',
+                        sub: 'Katrol Meja • Permukaan Kasar',
+                        level: 'sedang',
+                        levelLabel: 'SEDANG',
+                        svg: SVG_DIAGRAMS.k4,
+                        question: 'Balok m₁ = 6 kg di atas meja datar kasar (μₖ = 0,3) dihubungkan tali melalui katrol licin di tepi meja dengan beban m₂ = 4 kg yang menggantung bebas (g = 10 m/s²). Berapakah besar tegangan tali T?',
+                        options: ['22,0 N', '28,4 N', '31,2 N', '36,0 N'],
+                        correct: 2,
+                        hint: 'Gaya penggerak adalah w₂ = 40 N, dihambat oleh fk pada m₁ (fk = μk · w₁). Cari a = (w₂ − fk)/(m₁ + m₂), lalu cari T dari balok m₂ (turun): w₂ − T = m₂·a.',
+                        diketahui: ['m₁ = 6 kg (w₁ = 60 N), μₖ = 0,3', 'm₂ = 4 kg (w₂ = 40 N)'],
+                        ditanya: 'Besar tegangan tali (T)',
+                        steps: [
+                            '<b>Tahap 1 — Hitung gaya gesek pada m₁:</b><br><code>N₁ = w₁ = 60 N</code> → <code>fₖ = 0,3 · 60 = 18 N</code>',
+                            `<b>Tahap 2 — Hitung percepatan sistem:</b><br><code>a = ${frac('w₂ − fₖ', 'm₁ + m₂')} = ${frac('40 − 18', '6 + 4')} = ${frac('22', '10')} = <b>2,2 m/s²</b></code>`,
+                            '<b>Tahap 3 — Tinjau balok m₂ (bergerak turun):</b><br><code>w₂ − T = m₂ · a</code> → <code>40 − T = 4 · 2,2</code> → <code>T = 40 − 8,8 = <b>31,2 N</b></code>'
+                        ],
+                        answer: 'C. 31,2 N'
+                    },
+                    {
+                        id: 'k5',
+                        num: '#05',
+                        sub: 'Katrol Bidang Miring • Kasar',
+                        level: 'hots',
+                        levelLabel: 'HOTS',
+                        svg: SVG_DIAGRAMS.k5,
+                        question: 'Balok m₁ = 5 kg di bidang miring kasar (θ = 37°, μₖ = 0,25) dihubungkan tali & katrol licin dengan beban gantung m₂ = 15 kg (sin 37° = 0,6; cos 37° = 0,8; g = 10 m/s²). Berapakah besar tegangan tali T?',
+                        options: ['55,0 N', '67,5 N', '72,5 N', '82,5 N'],
+                        correct: 1,
+                        hint: 'Karena w₂ (150 N) > w₁ sin 37° (30 N), m₁ bergerak NAIK sehingga gaya gesek fk mengarah ke BAWAH bidang (ikut mengurangi w₂!). Lalu tinjau m₂ untuk cari T.',
+                        diketahui: ['m₁ = 5 kg (w₁ = 50 N), θ = 37°, μₖ = 0,25', 'm₂ = 15 kg (w₂ = 150 N)'],
+                        ditanya: 'Besar tegangan tali (T)',
+                        steps: [
+                            '<b>Tahap 1 — Uraikan gaya pada m₁ & cek arah gerak:</b><br><code>w₁ sin 37° = 50 · 0,6 = 30 N</code>; <code>N₁ = 50 · 0,8 = 40 N</code>.<br>Karena <code>w₂ (150 N) > 30 N</code>, maka m₂ turun dan <b>m₁ bergerak NAIK</b>.',
+                            '<b>Tahap 2 — Tentukan arah & besar gesek fₖ:</b><br>Karena m₁ naik, fₖ mengarah ke <b>bawah bidang</b>.<br><code>fₖ = 0,25 · 40 = 10 N</code>',
+                            `<b>Tahap 3 — Cari percepatan sistem:</b><br><code>a = ${frac('w₂ − w₁sin37° − fₖ', 'm₁ + m₂')} = ${frac('150 − 30 − 10', '5 + 15')} = ${frac('110', '20')} = <b>5,5 m/s²</b></code>`,
+                            '<b>Tahap 4 — Tinjau beban gantung m₂ (turun):</b><br><code>w₂ − T = m₂ · a</code> → <code>150 − T = 15 · 5,5 = 82,5</code> → <code>T = <b>67,5 N</b></code>'
+                        ],
+                        answer: 'B. 67,5 N'
+                    },
+                    {
+                        id: 'k6',
+                        num: '#06',
+                        sub: 'Bidang Miring Kasar • Ditarik Naik',
+                        level: 'hots',
+                        levelLabel: 'HOTS',
+                        question: 'Sebuah balok bermassa 5 kg berada di bidang miring kasar (θ = 37°, μₖ = 0,2) dan ditarik ke atas sejajar bidang oleh gaya F = 58 N (sin 37° = 0,6; cos 37° = 0,8; g = 10 m/s²). Berapakah percepatan balok bergerak naik?',
+                        options: ['2,0 m/s²', '4,0 m/s²', '5,6 m/s²', '7,2 m/s²'],
+                        correct: 1,
+                        hint: 'Balok bergerak NAIK, maka baik komponen berat (w sin 37°) maupun gaya gesek (fk = μk · w cos 37°) sama-sama mengarah ke BAWAH bidang melawan F!',
+                        diketahui: ['m = 5 kg → w = 50 N', 'θ = 37° (sin 37° = 0,6; cos 37° = 0,8), μₖ = 0,2', 'Gaya tarik naik sejajar bidang: F = 58 N'],
+                        ditanya: 'Percepatan balok bergerak naik (a)',
+                        steps: [
+                            '<b>Tahap 1 — Hitung komponen berat & gaya gesek:</b><br><code>wₓ = 50 · 0,6 = 30 N</code> (ke bawah bidang)<br><code>N = 50 · 0,8 = 40 N</code> → <code>fₖ = 0,2 · 40 = 8 N</code> (ke bawah bidang)',
+                            `<b>Tahap 2 — Terapkan Hukum II Newton sejajar bidang:</b><br><code>F − wₓ − fₖ = m · a</code><br><code>a = ${frac('58 − 30 − 8', '5')} = ${frac('20', '5')} = <b>4,0 m/s²</b></code>`
+                        ],
+                        answer: 'B. 4,0 m/s²'
+                    }
+                ]
+            }
+        ];
+
+        /* =========================================================================
+           4. APPLICATION STATE (PER-TOPIC FILTER, ANSWERS, HINTS, SOLUTIONS)
+           ========================================================================= */
+        let currentTab = 'newton';
+        let currentFilter = 'all'; // 'all' | 'mudah' | 'sedang' | 'hots'
+        let animFrameId = null;
+
+        // Track user quiz interactions by question ID
+        const userAnswers = {};      // { qId: chosenIndex }
+        const openHints = {};        // { qId: boolean }
+        const openSolutions = {};    // { qId: boolean }
+
+        /* =========================================================================
+           5. RENDER NAVBAR & BAGIAN 01 (MATERI TERSTRUKTUR)
+           ========================================================================= */
+        function renderNavbar() {
+            const desktopNav = document.getElementById('desktop-nav');
+            const mobileNav = document.getElementById('mobile-nav');
+            desktopNav.innerHTML = '';
+            mobileNav.innerHTML = '';
+
+            TOPICS.forEach(t => {
+                const active = t.id === currentTab;
+                const dBtn = document.createElement('button');
+                dBtn.onclick = () => switchTab(t.id);
+                dBtn.className = active
+                    ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-zinc-950 text-white transition whitespace-nowrap'
+                    : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-600 border border-zinc-200 bg-white hover:border-zinc-900 hover:text-zinc-950 transition whitespace-nowrap';
+                dBtn.textContent = t.navLabel;
+                desktopNav.appendChild(dBtn);
+
+                const mBtn = document.createElement('button');
+                mBtn.onclick = () => switchTab(t.id);
+                mBtn.className = active
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold bg-zinc-950 text-white transition whitespace-nowrap'
+                    : 'px-4 py-2 rounded-xl text-xs font-semibold text-zinc-700 border border-zinc-200 bg-white transition whitespace-nowrap';
+                mBtn.textContent = t.navLabel;
+                mobileNav.appendChild(mBtn);
+            });
+        }
+
+        function renderTheory(topic) {
+            const sec = document.getElementById('theory-section');
+            const { pillars, anatomy, stepsGuide, formulas, pitfall } = topic.theory;
+
+            sec.innerHTML = `
+                <!-- Editorial Section Header -->
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="space-y-3 max-w-3xl">
+                        <span class="inline-block px-3 py-1 rounded-full border border-zinc-300 text-[11px] font-bold tracking-wider uppercase text-zinc-600">
+                            BAGIAN 01 — ${topic.badge}
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-zinc-950 leading-tight">
+                            ${topic.title}
+                        </h2>
+                        <p class="text-sm sm:text-base text-zinc-600 leading-relaxed">
+                            ${topic.desc}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 3 Core Pillars -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    ${pillars.map((p, idx) => `
+                        <div class="rounded-3xl border border-zinc-200 bg-white p-6 flex flex-col justify-between gap-4 hover:border-zinc-400 transition">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-zinc-950 text-white text-[11px] font-bold">#0${idx + 1}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full border border-zinc-200 text-[10px] font-bold uppercase tracking-wider text-zinc-500">${p.sub}</span>
+                                </div>
+                                <h3 class="text-lg font-extrabold text-zinc-950">${p.code}</h3>
+                                <p class="text-sm text-zinc-600 leading-relaxed">${p.text}</p>
+                            </div>
+                            <div class="rounded-2xl bg-zinc-50 border border-zinc-200/80 px-4 py-2.5 font-mono text-xs sm:text-sm font-bold text-zinc-950 text-center">
+                                ${p.eq}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Anatomy / 4 Configurations -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    ${anatomy.map(a => `
+                        <div class="rounded-2xl border border-zinc-200 bg-white p-5 space-y-2">
+                            <span class="inline-block px-2.5 py-0.5 rounded-lg bg-zinc-100 font-mono text-[11px] font-bold text-zinc-900">${a.formula}</span>
+                            <h4 class="font-bold text-zinc-950 text-sm">${a.title}</h4>
+                            <p class="text-xs text-zinc-600 leading-relaxed">${a.desc}</p>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Step-by-Step Strategy & Special Angles Table -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 rounded-3xl border border-zinc-200 bg-white p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-extrabold text-zinc-950">Langkah Sistematis Pengerjaan Soal</h3>
+                            <span class="px-2.5 py-0.5 rounded-full border border-zinc-200 text-[10px] font-bold uppercase text-zinc-500">4 TAHAP</span>
+                        </div>
+                        <ol class="space-y-3">
+                            ${stepsGuide.map((s, i) => `
+                                <li class="flex items-start gap-3 text-sm text-zinc-700 leading-relaxed">
+                                    <span class="w-6 h-6 rounded-full bg-zinc-950 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                                    <div>${s}</div>
+                                </li>
+                            `).join('')}
+                        </ol>
+                    </div>
+
+                    <div class="lg:col-span-5 rounded-3xl border border-zinc-200 bg-white p-6 flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-base font-extrabold text-zinc-950">Tabel Sudut Istimewa</h3>
+                                <span class="px-2.5 py-0.5 rounded-full border border-zinc-200 text-[10px] font-bold uppercase text-zinc-500">REFERENSI</span>
+                            </div>
+                            <div class="overflow-x-auto rounded-2xl border border-zinc-200">
+                                <table class="w-full text-xs text-center border-collapse">
+                                    <thead>
+                                        <tr class="bg-zinc-950 text-white">
+                                            <th class="py-2.5 px-2 font-bold">θ</th>
+                                            <th class="py-2.5 px-2 font-bold">30°</th>
+                                            <th class="py-2.5 px-2 font-bold">37°</th>
+                                            <th class="py-2.5 px-2 font-bold">45°</th>
+                                            <th class="py-2.5 px-2 font-bold">53°</th>
+                                            <th class="py-2.5 px-2 font-bold">60°</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="font-mono divide-y divide-zinc-200">
+                                        <tr class="bg-white">
+                                            <td class="py-2.5 px-2 font-bold bg-zinc-50 text-zinc-900">sin θ</td>
+                                            <td class="py-2.5">0,5</td>
+                                            <td class="py-2.5 font-extrabold text-zinc-950 bg-zinc-100">0,6</td>
+                                            <td class="py-2.5">½√2</td>
+                                            <td class="py-2.5 font-extrabold text-zinc-950 bg-zinc-100">0,8</td>
+                                            <td class="py-2.5">½√3</td>
+                                        </tr>
+                                        <tr class="bg-white">
+                                            <td class="py-2.5 px-2 font-bold bg-zinc-50 text-zinc-900">cos θ</td>
+                                            <td class="py-2.5">½√3</td>
+                                            <td class="py-2.5 font-extrabold text-zinc-950 bg-zinc-100">0,8</td>
+                                            <td class="py-2.5">½√2</td>
+                                            <td class="py-2.5 font-extrabold text-zinc-950 bg-zinc-100">0,6</td>
+                                            <td class="py-2.5">0,5</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <p class="text-xs text-zinc-600 bg-zinc-50 border border-zinc-200/80 p-3 rounded-xl leading-relaxed">
+                            <b class="text-zinc-950">Catatan:</b> Sudut 37° dan 53° berasal dari segitiga 3–4–5 dan paling sering muncul pada soal gaya miring & bidang miring.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Formula Strip & Pitfall Callout -->
+                <div class="rounded-3xl border border-zinc-200 bg-white p-6 space-y-4">
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-zinc-500">Ringkasan Rumus Kunci</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        ${formulas.map(f => `
+                            <div class="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4 space-y-1.5">
+                                <div class="text-xs font-semibold text-zinc-500">${f.name}</div>
+                                <div class="font-mono text-xs font-bold text-zinc-950 leading-relaxed">${f.eq}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="rounded-2xl border border-zinc-900 bg-zinc-950 text-white p-4 text-xs sm:text-sm leading-relaxed">
+                        <span class="inline-block px-2 py-0.5 rounded-md bg-white text-zinc-950 font-extrabold text-[10px] uppercase tracking-wider mr-2">PENTING</span>
+                        ${pitfall}
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =========================================================================
+           6. BAGIAN 03: BANK SOAL BERTINGKAT (1:1 REFERENCE UI & INTERACTIVITY)
+           ========================================================================= */
+        function getTopicStats(topic) {
+            let attempted = 0, correct = 0, wrong = 0;
+            topic.questions.forEach(q => {
+                if (userAnswers[q.id] !== undefined) {
+                    attempted++;
+                    if (userAnswers[q.id] === q.correct) correct++;
+                    else wrong++;
+                }
+            });
+            const accuracy = attempted === 0 ? 0 : Math.round((correct / attempted) * 100);
+            return { total: topic.questions.length, attempted, correct, wrong, accuracy };
+        }
+
+        function setFilter(level) {
+            currentFilter = level;
+            const topic = TOPICS.find(t => t.id === currentTab);
+            renderProblems(topic);
+        }
+
+        function selectOption(qId, optIdx) {
+            userAnswers[qId] = optIdx;
+            const topic = TOPICS.find(t => t.id === currentTab);
+            renderProblems(topic);
+        }
+
+        function toggleHint(qId) {
+            openHints[qId] = !openHints[qId];
+            const topic = TOPICS.find(t => t.id === currentTab);
+            renderProblems(topic);
+        }
+
+        function toggleSolution(qId) {
+            openSolutions[qId] = !openSolutions[qId];
+            const topic = TOPICS.find(t => t.id === currentTab);
+            renderProblems(topic);
+        }
+
+        function resetBankSoal() {
+            const topic = TOPICS.find(t => t.id === currentTab);
+            topic.questions.forEach(q => {
+                delete userAnswers[q.id];
+                delete openHints[q.id];
+                delete openSolutions[q.id];
+            });
+            renderProblems(topic);
+        }
+
+        function renderProblems(topic) {
+            const sec = document.getElementById('problems-section');
+            const stats = getTopicStats(topic);
+
+            const countAll = topic.questions.length;
+            const countMudah = topic.questions.filter(q => q.level === 'mudah').length;
+            const countSedang = topic.questions.filter(q => q.level === 'sedang').length;
+            const countHots = topic.questions.filter(q => q.level === 'hots').length;
+
+            const filtered = currentFilter === 'all'
+                ? topic.questions
+                : topic.questions.filter(q => q.level === currentFilter);
+
+            const filterBtnClass = (key) => key === currentFilter
+                ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-zinc-950 text-white shadow-sm transition'
+                : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-900 hover:text-zinc-950 transition';
+
+            const letters = ['A', 'B', 'C', 'D'];
+
+            sec.innerHTML = `
+                <!-- Header Row Matching Screenshot -->
+                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                    <div class="space-y-3 max-w-xl">
+                        <span class="inline-block px-3.5 py-1 rounded-full border border-zinc-300 text-[11px] font-bold tracking-wider uppercase text-zinc-600">
+                            BAGIAN 03 — BANK SOAL TERSTRUKTUR
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-zinc-950">
+                            Latihan Soal Bertingkat (${countAll} Soal)
+                        </h2>
+                        <p class="text-sm sm:text-base text-zinc-600 leading-relaxed">
+                            Kerjakan soal dari level dasar hingga HOTS gabungan. Gunakan tombol <b class="text-zinc-950">Petunjuk</b> jika macet, lalu periksa <b class="text-zinc-950">Pembahasan Lengkap</b> untuk memastikan caramu sudah tepat.
+                        </p>
+                    </div>
+
+                    <!-- Filter Pills Right Side -->
+                    <div class="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end pt-1">
+                        <button onclick="setFilter('all')" class="${filterBtnClass('all')}">Semua (${countAll})</button>
+                        <button onclick="setFilter('mudah')" class="${filterBtnClass('mudah')}">Mudah (${countMudah})</button>
+                        <button onclick="setFilter('sedang')" class="${filterBtnClass('sedang')}">Sedang (${countSedang})</button>
+                        <button onclick="setFilter('hots')" class="${filterBtnClass('hots')}">HOTS / Gabungan (${countHots})</button>
+                    </div>
+                </div>
+
+                <!-- Scoreboard Bar Matching Screenshot -->
+                <div class="rounded-2xl border border-zinc-200 bg-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-zinc-600">
+                        <span>Dikerjakan: <b class="text-zinc-950 font-extrabold">${stats.attempted} / ${stats.total}</b></span>
+                        <span>Benar: <b class="text-zinc-950 font-extrabold">${stats.correct}</b></span>
+                        <span>Salah: <b class="text-zinc-950 font-extrabold">${stats.wrong}</b></span>
+                        <span class="inline-flex items-center gap-2">
+                            Akurasi:
+                            <span class="px-2.5 py-0.5 rounded-lg bg-zinc-950 text-white font-mono text-xs font-extrabold">${stats.accuracy}%</span>
+                        </span>
+                    </div>
+                    <button onclick="resetBankSoal()" class="px-4 py-2 rounded-xl border border-zinc-300 bg-white text-xs font-bold text-zinc-900 hover:bg-zinc-100 transition">
+                        Reset Jawaban Bank Soal
+                    </button>
+                </div>
+
+                <!-- 2-Column Question Cards Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                    ${filtered.map(q => {
+                        const chosen = userAnswers[q.id];
+                        const isAnswered = chosen !== undefined;
+                        const isRight = isAnswered && chosen === q.correct;
+                        const showHint = !!openHints[q.id];
+                        const showSol = !!openSolutions[q.id];
+
+                        return `
+                        <article class="rounded-3xl border border-zinc-200 bg-white p-6 space-y-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                            <!-- Card Header: #01 + Subtopic | Level Pill -->
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="px-2.5 py-1 rounded-full bg-zinc-950 text-white text-[11px] font-extrabold shrink-0">${q.num}</span>
+                                    <span class="text-xs font-medium text-zinc-500 truncate">${q.sub}</span>
+                                </div>
+                                <span class="px-3 py-1 rounded-full border border-zinc-200 text-[10px] font-extrabold tracking-wider uppercase text-zinc-700 shrink-0">
+                                    ${q.levelLabel}
+                                </span>
+                            </div>
+
+                            <!-- Optional Clean Technical Diagram (like #03 in screenshot) -->
+                            ${q.svg ? `
+                                <div class="rounded-2xl bg-zinc-50 border border-zinc-200/80 p-4 flex items-center justify-center">
+                                    ${q.svg}
+                                </div>
+                            ` : ''}
+
+                            <!-- Bold Question Text -->
+                            <p class="text-[15px] sm:text-base font-bold text-zinc-950 leading-relaxed">
+                                ${q.question}
+                            </p>
+
+                            <!-- 2x2 Multiple Choice Options -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                ${q.options.map((opt, idx) => {
+                                    let btnStyle = 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-900';
+                                    let badgeStyle = 'bg-zinc-100 text-zinc-700';
+
+                                    if (isAnswered) {
+                                        if (idx === q.correct) {
+                                            btnStyle = 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-600/20';
+                                            badgeStyle = 'bg-emerald-600 text-white';
+                                        } else if (idx === chosen && chosen !== q.correct) {
+                                            btnStyle = 'border-rose-500 bg-rose-50 text-rose-950 ring-1 ring-rose-500/20';
+                                            badgeStyle = 'bg-rose-600 text-white';
+                                        } else {
+                                            btnStyle = 'border-zinc-200 bg-zinc-50/50 text-zinc-400';
+                                            badgeStyle = 'bg-zinc-100 text-zinc-400';
+                                        }
+                                    }
+
+                                    return `
+                                        <button onclick="selectOption('${q.id}', ${idx})" class="w-full text-left px-3.5 py-3 rounded-xl border ${btnStyle} flex items-center gap-3 transition">
+                                            <span class="w-6 h-6 rounded-md ${badgeStyle} text-xs font-extrabold flex items-center justify-center shrink-0">
+                                                ${letters[idx]}
+                                            </span>
+                                            <span class="text-sm font-semibold">${opt}</span>
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            <!-- Instant Answer Status Feedback -->
+                            ${isAnswered ? `
+                                <div class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between ${isRight ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}">
+                                    <span>${isRight ? '✓ Jawaban kamu tepat!' : `✕ Belum tepat. Jawaban benar: ${q.answer}`}</span>
+                                    ${!showSol ? `<button onclick="toggleSolution('${q.id}')" class="underline font-extrabold">Cek cara →</button>` : ''}
+                                </div>
+                            ` : ''}
+
+                            <!-- Footer Action Buttons: Petunjuk & Lihat Pembahasan -->
+                            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                                <button onclick="toggleHint('${q.id}')" class="px-4 py-2 rounded-xl border border-zinc-300 bg-white text-xs font-bold text-zinc-800 hover:bg-zinc-100 transition">
+                                    ${showHint ? 'Tutup Petunjuk' : 'Petunjuk'}
+                                </button>
+                                <button onclick="toggleSolution('${q.id}')" class="px-4 py-2 rounded-xl border-2 border-zinc-950 ${showSol ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-950 hover:bg-zinc-950 hover:text-white'} text-xs font-bold transition">
+                                    ${showSol ? 'Sembunyikan Pembahasan' : 'Lihat Pembahasan'}
+                                </button>
+                            </div>
+
+                            <!-- Expandable Hint Panel -->
+                            ${showHint ? `
+                                <div class="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 text-xs sm:text-sm text-zinc-700 leading-relaxed">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-950 mb-1">💡 Petunjuk Pengerjaan</div>
+                                    ${q.hint}
+                                </div>
+                            ` : ''}
+
+                            <!-- Expandable Step-by-Step Solution Panel -->
+                            ${showSol ? `
+                                <div class="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4 sm:p-5 space-y-4">
+                                    <div class="flex items-center justify-between border-b border-zinc-200 pb-2.5">
+                                        <span class="text-xs font-extrabold uppercase tracking-wider text-zinc-950">Pembahasan Bertahap</span>
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-zinc-950 text-white font-mono text-[11px] font-bold">${q.answer}</span>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                        <div class="rounded-xl bg-white border border-zinc-200 p-3">
+                                            <div class="font-extrabold uppercase text-[10px] tracking-wider text-zinc-500 mb-1">Diketahui</div>
+                                            <ul class="list-disc list-inside space-y-1 text-zinc-700">
+                                                ${q.diketahui.map(d => `<li>${d}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                        <div class="rounded-xl bg-white border border-zinc-200 p-3">
+                                            <div class="font-extrabold uppercase text-[10px] tracking-wider text-zinc-500 mb-1">Ditanya</div>
+                                            <p class="font-semibold text-zinc-900">${q.ditanya}</p>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-2.5">
+                                        ${q.steps.map((st, idx) => `
+                                            <div class="flex items-start gap-2.5 rounded-xl bg-white border border-zinc-200 p-3 text-xs sm:text-sm text-zinc-800 leading-relaxed">
+                                                <span class="w-5 h-5 rounded-full bg-zinc-950 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                                <div class="flex-1 overflow-x-auto">${st}</div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </article>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        /* =========================================================================
+           7. BAGIAN 02: CLEAN INTERACTIVE VISUALIZATION LABS
+           ========================================================================= */
+        const simState = {
+            newton: {
+                mode: 'pull', pullType: 'up', F: 50, deg: 37, m: 5, mu: 0.25, blockX: 0,
+                liftM: 50, liftA: 2.0, liftDir: 'up', liftY: 0,
+                cF: 32, cM1: 3, cM2: 5, cX: 0
+            },
+            katrol: {
+                mode: 'miring', m: 10, deg: 53, mu: 0.25, slidePos: 0,
+                pulType: 'incline', m1: 5, m2: 15, pulMu: 0.25, pulPos: 0
+            }
+        };
+
+        function setupHiDPICanvas(canvas) {
+            if (!canvas) return null;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.max(280, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, w: rect.width, h: rect.height };
+        }
+
+        function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.2, label = '', labelOffset = [8, -6]) {
+            const headLen = 8;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (label) {
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.fillText(label, x2 + labelOffset[0], y2 + labelOffset[1]);
+            }
+            ctx.restore();
+        }
+
+        function trigVal(deg) {
+            if (deg === 37) return { sin: 0.6, cos: 0.8 };
+            if (deg === 53) return { sin: 0.8, cos: 0.6 };
+            if (deg === 30) return { sin: 0.5, cos: Math.sqrt(3) / 2 };
+            if (deg === 60) return { sin: Math.sqrt(3) / 2, cos: 0.5 };
+            const r = (deg * Math.PI) / 180;
+            return { sin: Math.sin(r), cos: Math.cos(r) };
+        }
+
+        function renderSimulationSection(topic) {
+            const sec = document.getElementById('simulation-section');
+            if (animFrameId) {
+                cancelAnimationFrame(animFrameId);
+                animFrameId = null;
+            }
+
+            if (topic.id === 'newton') {
+                sec.innerHTML = `
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                        <div class="space-y-2.5">
+                            <span class="inline-block px-3.5 py-1 rounded-full border border-zinc-300 text-[11px] font-bold tracking-wider uppercase text-zinc-600">
+                                BAGIAN 02 — VISUALISASI INTERAKTIF
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950">
+                                Laboratorium Gaya & Gerak Hukum Newton
+                            </h2>
+                            <p class="text-sm text-zinc-600">Ubah nilai gaya, sudut, massa, dan koefisien gesek untuk melihat perubahan diagram gaya secara langsung.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="nw-tab-pull" onclick="setNewtonMode('pull')" class="px-4 py-2 rounded-xl text-xs font-bold transition">Gaya Miring & Gesek</button>
+                            <button id="nw-tab-lift" onclick="setNewtonMode('lift')" class="px-4 py-2 rounded-xl text-xs font-bold transition">Simulasi Lift</button>
+                            <button id="nw-tab-contact" onclick="setNewtonMode('contact')" class="px-4 py-2 rounded-xl text-xs font-bold transition">Gaya Kontak 2 Balok</button>
+                        </div>
+                    </div>
+                    <div class="rounded-3xl border border-zinc-200 bg-white overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                        <div class="lg:col-span-7 h-[320px] sm:h-[360px] bg-zinc-50/80 relative">
+                            <canvas id="sim-canvas"></canvas>
+                        </div>
+                        <div id="newton-controls" class="lg:col-span-5 p-6 border-t lg:border-t-0 lg:border-l border-zinc-200 flex flex-col justify-between gap-4"></div>
+                    </div>
+                `;
+                setNewtonMode(simState.newton.mode);
+            } else {
+                sec.innerHTML = `
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                        <div class="space-y-2.5">
+                            <span class="inline-block px-3.5 py-1 rounded-full border border-zinc-300 text-[11px] font-bold tracking-wider uppercase text-zinc-600">
+                                BAGIAN 02 — VISUALISASI INTERAKTIF
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950">
+                                Laboratorium Bidang Miring & Sistem Katrol
+                            </h2>
+                            <p class="text-sm text-zinc-600">Amati bagaimana sudut kemiringan, massa, dan gesekan mengubah arah gerak, percepatan, serta tegangan tali.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="kt-tab-miring" onclick="setKatrolMode('miring')" class="px-4 py-2 rounded-xl text-xs font-bold transition">Bidang Miring (Licin/Kasar)</button>
+                            <button id="kt-tab-pulley" onclick="setKatrolMode('pulley')" class="px-4 py-2 rounded-xl text-xs font-bold transition">3 Sistem Katrol</button>
+                        </div>
+                    </div>
+                    <div class="rounded-3xl border border-zinc-200 bg-white overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                        <div class="lg:col-span-7 h-[320px] sm:h-[360px] bg-zinc-50/80 relative">
+                            <canvas id="sim-canvas"></canvas>
+                        </div>
+                        <div id="katrol-controls" class="lg:col-span-5 p-6 border-t lg:border-t-0 lg:border-l border-zinc-200 flex flex-col justify-between gap-4"></div>
+                    </div>
+                `;
+                setKatrolMode(simState.katrol.mode);
+            }
+        }
+
+        function setNewtonMode(mode) {
+            simState.newton.mode = mode;
+            ['pull', 'lift', 'contact'].forEach(m => {
+                const btn = document.getElementById(`nw-tab-${m}`);
+                if (!btn) return;
+                btn.className = m === mode
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold bg-zinc-950 text-white'
+                    : 'px-4 py-2 rounded-xl text-xs font-semibold bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-900';
+            });
+
+            const box = document.getElementById('newton-controls');
+            if (mode === 'pull') {
+                box.innerHTML = `
+                    <div class="space-y-3.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="pt-up" onclick="simState.newton.pullType='up'; updateNewtonControls()" class="py-2 rounded-xl text-xs font-bold border">↗ Tarik ke Atas (N ↓)</button>
+                            <button id="pt-down" onclick="simState.newton.pullType='down'; updateNewtonControls()" class="py-2 rounded-xl text-xs font-bold border">↘ Dorong ke Bawah (N ↑)</button>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1"><span>Gaya F</span><span id="nw-f-val" class="font-mono text-zinc-950">${simState.newton.F} N</span></div>
+                            <input id="nw-f" type="range" min="10" max="80" step="5" value="${simState.newton.F}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1"><span>Sudut θ</span><span id="nw-deg-val" class="font-mono text-zinc-950">${simState.newton.deg}°</span></div>
+                            <input id="nw-deg" type="range" min="0" max="60" step="1" value="${simState.newton.deg}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1"><span>Massa (m)</span><span id="nw-m-val" class="font-mono text-zinc-950">${simState.newton.m} kg</span></div>
+                                <input id="nw-m" type="range" min="2" max="12" step="1" value="${simState.newton.m}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1"><span>Gesek (μₖ)</span><span id="nw-mu-val" class="font-mono text-zinc-950">${simState.newton.mu}</span></div>
+                                <input id="nw-mu" type="range" min="0" max="0.5" step="0.05" value="${simState.newton.mu}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                            </div>
+                        </div>
+                    </div>
+                    <div id="nw-readout" class="grid grid-cols-2 gap-2.5 text-xs"></div>
+                `;
+            } else if (mode === 'lift') {
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1"><span>Massa Orang (m)</span><span id="nw-lm-val" class="font-mono text-zinc-950">${simState.newton.liftM} kg</span></div>
+                            <input id="nw-lm" type="range" min="30" max="90" step="5" value="${simState.newton.liftM}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1"><span>Percepatan Lift (a)</span><span id="nw-la-val" class="font-mono text-zinc-950">${simState.newton.liftA} m/s²</span></div>
+                            <input id="nw-la" type="range" min="0" max="5" step="0.5" value="${simState.newton.liftA}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold mb-1.5">Kondisi Gerak Lift</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="simState.newton.liftDir='up'; updateNewtonControls()" id="ldir-up" class="py-2 rounded-xl text-xs font-bold border">⬆ Naik</button>
+                                <button onclick="simState.newton.liftDir='idle'; updateNewtonControls()" id="ldir-idle" class="py-2 rounded-xl text-xs font-bold border">⏸ Diam</button>
+                                <button onclick="simState.newton.liftDir='down'; updateNewtonControls()" id="ldir-down" class="py-2 rounded-xl text-xs font-bold border">⬇ Turun</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="nw-readout" class="space-y-2 text-xs"></div>
+                `;
+            } else {
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1"><span>Gaya Dorong (F)</span><span id="nw-cf-val" class="font-mono text-zinc-950">${simState.newton.cF} N</span></div>
+                            <input id="nw-cf" type="range" min="8" max="64" step="4" value="${simState.newton.cF}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1"><span>Massa Balok X (kiri)</span><span id="nw-cm1-val" class="font-mono text-zinc-950">${simState.newton.cM1} kg</span></div>
+                            <input id="nw-cm1" type="range" min="1" max="10" step="1" value="${simState.newton.cM1}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1"><span>Massa Balok Y (kanan)</span><span id="nw-cm2-val" class="font-mono text-zinc-950">${simState.newton.cM2} kg</span></div>
+                            <input id="nw-cm2" type="range" min="1" max="10" step="1" value="${simState.newton.cM2}" oninput="updateNewtonControls()" class="w-full accent-zinc-950">
+                        </div>
+                    </div>
+                    <div id="nw-readout" class="grid grid-cols-2 gap-2.5 text-xs"></div>
+                `;
+            }
+            updateNewtonControls();
+            if (!animFrameId) startNewtonLoop();
+        }
+
+        function updateNewtonControls() {
+            const st = simState.newton;
+            if (st.mode === 'pull') {
+                st.F = Number(document.getElementById('nw-f').value);
+                st.deg = Number(document.getElementById('nw-deg').value);
+                st.m = Number(document.getElementById('nw-m').value);
+                st.mu = Number(document.getElementById('nw-mu').value);
+                document.getElementById('nw-f-val').textContent = `${st.F} N`;
+                document.getElementById('nw-deg-val').textContent = `${st.deg}°`;
+                document.getElementById('nw-m-val').textContent = `${st.m} kg`;
+                document.getElementById('nw-mu-val').textContent = st.mu === 0 ? '0 (Licin)' : st.mu.toFixed(2);
+
+                ['up', 'down'].forEach(t => {
+                    const el = document.getElementById(`pt-${t}`);
+                    if (!el) return;
+                    el.className = t === st.pullType
+                        ? 'py-2 rounded-xl text-xs font-bold bg-zinc-950 text-white border border-zinc-950'
+                        : 'py-2 rounded-xl text-xs font-semibold bg-white text-zinc-700 border border-zinc-200';
+                });
+
+                const { sin, cos } = trigVal(st.deg);
+                const Fx = st.F * cos, Fy = st.F * sin, w = st.m * 10;
+                const N = Math.max(0, st.pullType === 'up' ? w - Fy : w + Fy);
+                const fk = st.mu * N;
+                const a = Math.max(0, (Fx - fk) / st.m);
+
+                document.getElementById('nw-readout').innerHTML = `
+                    <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200"><div class="text-zinc-500">Fₓ / Fᵧ</div><div class="font-mono font-bold text-zinc-950">${Fx.toFixed(1)} / ${Fy.toFixed(1)} N</div></div>
+                    <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200"><div class="text-zinc-500">Gaya Gesek (fₖ)</div><div class="font-mono font-bold text-zinc-950">${fk.toFixed(1)} N</div></div>
+                    <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200"><div class="text-zinc-500">Gaya Normal (N)</div><div class="font-mono font-extrabold text-zinc-950">${N.toFixed(1)} N</div></div>
+                    <div class="p-3 rounded-xl bg-zinc-950 text-white"><div class="text-zinc-400">Percepatan (a)</div><div class="font-mono font-extrabold text-white">${a.toFixed(2)} m/s²</div></div>
+                `;
+            } else if (st.mode === 'lift') {
+                st.liftM = Number(document.getElementById('nw-lm').value);
+                st.liftA = Number(document.getElementById('nw-la').value);
+                document.getElementById('nw-lm-val').textContent = `${st.liftM} kg`;
+                document.getElementById('nw-la-val').textContent = `${st.liftA.toFixed(1)} m/s²`;
+
+                ['up', 'idle', 'down'].forEach(d => {
+                    const el = document.getElementById(`ldir-${d}`);
+                    if (!el) return;
+                    el.className = d === st.liftDir
+                        ? 'py-2 rounded-xl text-xs font-bold bg-zinc-950 text-white border border-zinc-950'
+                        : 'py-2 rounded-xl text-xs font-semibold bg-white text-zinc-700 border border-zinc-200';
+                });
+
+                const w = st.liftM * 10;
+                const N = st.liftDir === 'up' ? st.liftM * (10 + st.liftA) : st.liftDir === 'down' ? st.liftM * (10 - st.liftA) : w;
+                const feel = N > w ? 'Terasa Lebih Berat (N > w)' : N < w ? 'Terasa Lebih Ringan (N < w)' : 'Berat Normal (N = w)';
+                document.getElementById('nw-readout').innerHTML = `
+                    <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex justify-between"><span class="text-zinc-500">Berat Asli (w)</span><span class="font-mono font-bold text-zinc-950">${w} N</span></div>
+                    <div class="p-3.5 rounded-xl bg-zinc-950 text-white flex justify-between items-center">
+                        <div><div class="font-bold">Gaya Normal (N)</div><div class="text-[11px] text-zinc-400">${feel}</div></div>
+                        <span class="font-mono text-base font-extrabold">${N.toFixed(0)} N</span>
+                    </div>
+                `;
+            } else {
+                st.cF = Number(document.getElementById('nw-cf').value);
+                st.cM1 = Number(document.getElementById('nw-cm1').value);
+                st.cM2 = Number(document.getElementById('nw-cm2').value);
+                document.getElementById('nw-cf-val').textContent = `${st.cF} N`;
+                document.getElementById('nw-cm1-val').textContent = `${st.cM1} kg`;
+                document.getElementById('nw-cm2-val').textContent = `${st.cM2} kg`;
+
+                const a = st.cF / (st.cM1 + st.cM2);
+                const Nxy = st.cM2 * a;
+                document.getElementById('nw-readout').innerHTML = `
+                    <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200"><div class="text-zinc-500">Percepatan (a)</div><div class="font-mono text-base font-extrabold text-zinc-950">${a.toFixed(2)} m/s²</div></div>
+                    <div class="p-3.5 rounded-xl bg-zinc-950 text-white"><div class="text-zinc-400">Gaya Kontak (Nₓᵧ)</div><div class="font-mono text-base font-extrabold">${Nxy.toFixed(1)} N</div></div>
+                `;
+            }
+        }
+
+        function startNewtonLoop() {
+            let lastTime = performance.now();
+            function loop(now) {
+                if (currentTab !== 'newton') return;
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                const canvas = document.getElementById('sim-canvas');
+                const setup = setupHiDPICanvas(canvas);
+                if (!setup) return;
+                const { ctx, w, h } = setup;
+                ctx.clearRect(0, 0, w, h);
+
+                const st = simState.newton;
+                if (st.mode === 'pull') {
+                    const { sin, cos } = trigVal(st.deg);
+                    const Fx = st.F * cos, Fy = st.F * sin;
+                    const N = Math.max(0, st.pullType === 'up' ? st.m * 10 - Fy : st.m * 10 + Fy);
+                    const fk = st.mu * N;
+                    const a = Math.max(0, (Fx - fk) / st.m);
+                    if (a > 0) st.blockX = (st.blockX + (20 + a * 10) * dt) % Math.max(40, w - 220);
+
+                    const floorY = h * 0.72;
+                    ctx.beginPath(); ctx.moveTo(20, floorY); ctx.lineTo(w - 20, floorY);
+                    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.5; ctx.stroke();
+
+                    if (st.mu > 0) {
+                        ctx.strokeStyle = '#a1a1aa'; ctx.lineWidth = 1.3;
+                        for (let x = 25; x < w - 25; x += 18) {
+                            ctx.beginPath(); ctx.moveTo(x, floorY + 7); ctx.lineTo(x + 7, floorY); ctx.stroke();
+                        }
+                    }
+
+                    const bx = 95 + st.blockX, bw = 66, bh = 50;
+                    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.2;
+                    ctx.beginPath(); ctx.roundRect(bx, floorY - bh, bw, bh, 6); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#09090b'; ctx.font = 'bold 12px Inter'; ctx.fillText(`${st.m} kg`, bx + 17, floorY - 20);
+
+                    const rad = (st.deg * Math.PI) / 180, fLen = 74;
+                    if (st.pullType === 'up') {
+                        drawArrow(ctx, bx + bw, floorY - bh / 2, bx + bw + fLen * Math.cos(rad), floorY - bh / 2 - fLen * Math.sin(rad), '#09090b', 2.6, `F=${st.F}N`, [6, -4]);
+                    } else {
+                        drawArrow(ctx, bx - fLen * Math.cos(rad), (floorY - bh) - fLen * Math.sin(rad), bx, floorY - bh, '#09090b', 2.6, `F=${st.F}N`, [-54, -14]);
+                    }
+
+                    const nLen = Math.min(70, Math.max(22, N * 0.75));
+                    drawArrow(ctx, bx + bw / 2, floorY - bh, bx + bw / 2, floorY - bh - nLen, '#2563eb', 2.2, `N=${N.toFixed(0)}N`, [8, 4]);
+                    drawArrow(ctx, bx + bw / 2, floorY, bx + bw / 2, floorY + 48, '#dc2626', 2.2, `w=${st.m * 10}N`, [8, 4]);
+                    if (fk > 0) drawArrow(ctx, bx, floorY - 6, bx - Math.min(58, 18 + fk * 1.4), floorY - 6, '#ea580c', 2.2, `fk=${fk.toFixed(1)}N`, [-54, -8]);
+
+                    ctx.fillStyle = '#52525b'; ctx.font = '700 11px Inter';
+                    ctx.fillText(a > 0 ? `STATUS: Meluncur ke kanan (a = ${a.toFixed(2)} m/s²)` : 'STATUS: Diam (Fx ≤ fk)', 18, 26);
+                } else if (st.mode === 'lift') {
+                    const { liftM, liftA, liftDir } = st;
+                    const speed = liftDir === 'down' ? 38 + liftA * 18 : liftDir === 'up' ? -(38 + liftA * 18) : 0;
+                    st.liftY = (st.liftY + speed * dt + 60) % 60;
+
+                    ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 1.5;
+                    for (let y = -60; y < h + 60; y += 30) {
+                        const yy = y - st.liftY;
+                        ctx.beginPath(); ctx.moveTo(w * 0.18, yy); ctx.lineTo(w * 0.82, yy); ctx.stroke();
+                    }
+
+                    const cabW = 140, cabH = 176, cx = w / 2 - cabW / 2, cy = h / 2 - cabH / 2 + 10;
+                    ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, cy);
+                    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 3; ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.8;
+                    ctx.beginPath(); ctx.roundRect(cx, cy, cabW, cabH, 10); ctx.fill(); ctx.stroke();
+
+                    const px = w / 2, py = cy + cabH - 14;
+                    ctx.fillStyle = '#18181b'; ctx.fillRect(px - 32, py - 5, 64, 6);
+                    ctx.beginPath(); ctx.arc(px, py - 92, 12, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.roundRect(px - 14, py - 76, 28, 40, 6); ctx.fill();
+                    ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+                    ctx.beginPath();
+                    ctx.moveTo(px - 6, py - 36); ctx.lineTo(px - 6, py - 5);
+                    ctx.moveTo(px + 6, py - 36); ctx.lineTo(px + 6, py - 5);
+                    ctx.stroke();
+
+                    const wF = liftM * 10;
+                    const N = liftDir === 'up' ? liftM * (10 + liftA) : liftDir === 'down' ? liftM * (10 - liftA) : wF;
+                    drawArrow(ctx, px - 36, py - 6, px - 36, py - 6 - (N / 1000) * 90 - 24, '#2563eb', 2.5, `N=${N.toFixed(0)}N`, [-56, 4]);
+                    drawArrow(ctx, px + 36, py - 66, px + 36, py - 66 + (wF / 1000) * 90 + 24, '#dc2626', 2.5, `w=${wF}N`, [8, 4]);
+
+                    if (liftDir !== 'idle') {
+                        const ax = cx + cabW + 28;
+                        if (liftDir === 'up') drawArrow(ctx, ax, cy + 124, ax, cy + 44, '#09090b', 3, `Naik a=${liftA}`, [-20, -10]);
+                        else drawArrow(ctx, ax, cy + 44, ax, cy + 124, '#09090b', 3, `Turun a=${liftA}`, [-20, 18]);
+                    }
+                } else {
+                    const { cF, cM1, cM2 } = st;
+                    const a = cF / (cM1 + cM2), Nxy = cM2 * a;
+                    st.cX = (st.cX + (25 + a * 12) * dt) % Math.max(40, w - 255);
+
+                    const floorY = h * 0.74;
+                    ctx.beginPath(); ctx.moveTo(20, floorY); ctx.lineTo(w - 20, floorY);
+                    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.5; ctx.stroke();
+
+                    const bx = 76 + st.cX, w1 = 56, h1 = 44, w2 = 72, h2 = 58;
+                    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.2;
+                    ctx.beginPath(); ctx.roundRect(bx, floorY - h1, w1, h1, 5); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#f4f4f5';
+                    ctx.beginPath(); ctx.roundRect(bx + w1 + 2, floorY - h2, w2, h2, 5); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#09090b'; ctx.font = 'bold 11px Inter';
+                    ctx.fillText(`X ${cM1}kg`, bx + 10, floorY - 18);
+        
